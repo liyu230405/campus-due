@@ -131,7 +131,60 @@ def test_popup_to_calendar(context, host, source, card, label, pick):
     with dashboard.expect_download() as download:
         dashboard.click("#calendar")
     assert download.value.path().read_bytes().count(b"BEGIN:VALARM") == 2
-    dashboard.locator(".task input").check()
+    dashboard.locator(".task input").click()
     dashboard.click("[data-mode=done]")
     expect(dashboard.locator(".task")).to_have_count(1)
     assert context.request.get(LOCAL + "/calendar.ics").status == 400
+
+
+def test_notification_windows_and_late_tasks(context):
+    """Stub OS delivery, exercise time transitions and duplicate suppression."""
+    page = context.pages[0]
+    page.add_init_script("""
+        window.delivered = [];
+        window.Notification = class {
+          static permission = 'granted';
+          static async requestPermission() {return 'granted'}
+          constructor(title, options) {window.delivered.push(options.body)}
+        }
+    """)
+    clock = ["2027-01-01T08:00:00+08:00"]
+
+    def respond(route):
+        tasks = [
+            {
+                "id": str(i),
+                "source": "云班课",
+                "title": title,
+                "course": "物理",
+                "due": due,
+                "done": done,
+            }
+            for i, (title, due, done) in enumerate(
+                [
+                    ("光学", "2027-01-02T07:30", 0),
+                    ("声学", "2027-01-01T07:55", 0),
+                    ("力学", "2027-01-01T09:00", 1),
+                    ("电学", None, 0),
+                ]
+            )
+        ]
+        route.fulfill(json={"tasks": tasks, "now": clock[0]})
+
+    page.route("**/api/tasks", respond)
+    page.goto(LOCAL)
+    expect(page.locator("#rows")).to_contain_text("已过期")
+    assert page.evaluate("delivered") == []
+    page.click("#notify")
+    page.wait_for_function("delivered.length===1")
+    assert "光学" in page.evaluate("delivered[0]")
+    page.evaluate("refresh()")
+    assert len(page.evaluate("delivered")) == 1
+    clock[0] = "2027-01-02T06:00:00+08:00"
+    page.evaluate("refresh()")
+    assert len(page.evaluate("delivered")) == 2
+    page.reload()
+    expect(page.locator("#notify")).to_have_text("关闭页面通知")
+    assert not page.evaluate("delivered")
+    page.click("#notify")
+    expect(page.locator("#notify")).to_have_text("开启页面通知")

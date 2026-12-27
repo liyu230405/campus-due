@@ -92,3 +92,17 @@ def test_chromium_popup_navigation_is_preview_only(client):
     headers.pop("Sec-Fetch-User")
     assert client.post("/capture", data=data, headers=headers).status_code == 403
     assert not client.get("/api/tasks").json["tasks"]
+
+
+def test_preview_does_not_write(tmp_path, capsys):
+    text = tmp_path / "notice.txt"
+    db = tmp_path / "untouched.sqlite3"
+    text.write_text(
+        "【云班课】《工程》活动：小测\n截止时间：待定", encoding="utf-8-sig"
+    )
+    main(["--db", str(db), "--preview", str(text)])
+    assert "云班课 | 工程 | 小测 | 待定" in capsys.readouterr().out
+    assert not db.exists()
+    text.write_bytes(b"\xff")
+    with pytest.raises(SystemExit):
+        main(["--preview", str(text)])

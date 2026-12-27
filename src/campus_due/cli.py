@@ -8,6 +8,7 @@ from pathlib import Path
 from waitress import create_server
 
 from .calendar import export
+from .parse import preview
 from .tasks import ZONE, Planner
 from .web import create_app
 
@@ -24,12 +25,31 @@ def main(argv=None):
         "--port", type=int, default=8765, help="本机端口，浏览器扩展使用 8765"
     )
     parser.add_argument("--no-browser", action="store_true", help="启动时不打开浏览器")
-    parser.add_argument(
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument(
+        "--preview", type=Path, metavar="FILE.txt", help="预览 UTF-8 通知，不写入数据库"
+    )
+    action.add_argument(
         "--export", type=Path, metavar="FILE.ics", help="导出新日历文件并退出"
     )
     args = parser.parse_args(argv)
     if not 1 <= args.port <= 65535:
         parser.error("端口应在 1 到 65535 之间")
+    if args.preview:
+        try:
+            with args.preview.open(encoding="utf-8-sig") as stream:
+                rows = preview(stream.read(30001))
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        for item in rows:
+            due = item["due"].replace("T", " ") or "待定"
+            course = item["course"] or "课程待补"
+            title = item["title"] or "标题待补"
+            status = "疑似已交" if item["completed"] else "请核对"
+            print(f"{item['source']} | {course} | {title} | {due} | {status}")
+            if item["warning"]:
+                print(f"  {item['warning']}")
+        return
     if args.export:
         if not args.db.is_file():
             parser.error("尚无作业数据库，请先运行看板添加作业")
