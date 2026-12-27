@@ -14,10 +14,10 @@ LABELS = {
     "学习通": r"作业标题|作业名称|作业|任务名称",
     "雨课堂": r"试卷名称|试卷|考试名称|考试|练习名称|练习|作业名称|作业",
     "云班课": r"活动名称|活动标题|活动|作业\/小组任务|小组任务|作业",
-    "其他": r"作业|活动|练习|任务",
+    "其他": r"作业名称|作业|活动名称|活动|练习|任务",
 }
 DEADLINE = re.compile(
-    r"(?:最晚提交|提交截止|截至|截止|结束|关闭)(?:时间|日期|于)?\s*[:：]?\s*"
+    r"(?<!已)(?:最晚提交|提交截止|截至|截止|结束|关闭)(?:时间|日期|于)?\s*[:：]?\s*"
 )
 DATE = re.compile(
     r"(?<!\d)(?:(?P<year>20[0-9]{2})[-年/.])?(?P<month>\d{1,2})[-月/.](?P<day>\d{1,2})日?"
@@ -32,11 +32,15 @@ START = re.compile(r"发布|开始|创建|开放|布置")
 
 
 def _due(text: str, now: datetime) -> tuple[str, str]:
+    # A notice can list its publication date after the deadline.
+    text = re.sub(
+        r"(?:发布|创建|布置)(?:时间|日期|于)?[ ：:]*" + DATE.pattern, "", text
+    )
     markers = list(DEADLINE.finditer(text))
     part = text[markers[-1].end() :] if markers else text
     if markers and not (DATE.search(part) or RELATIVE.search(part)):
         # A date may be followed by “截止” instead of following it.
-        if not part.strip(" ，。！!\n") and not START.search(text):
+        if not part.strip(" ，。！!\n") and not START.search(text.splitlines()[-1]):
             part = text[: markers[-1].start()]
         else:
             return "", "未识别截止时间，留空将存为待定"
@@ -59,6 +63,14 @@ def _due(text: str, now: datetime) -> tuple[str, str]:
     warning = "" if markers else "根据最后一个时间推断，请核对"
     if not match["year"]:
         warning = "年份按最近日期推断，请核对"
+    hour, minute = int(match["hour"]), int(match["minute"])
+    end = re.match(
+        r"\s*(?:至|到|~|～|-|—)\s*(\d{1,2})[:：](\d{2})", part[match.end() :]
+    )
+    if end:
+        if (int(end[1]), int(end[2])) <= (hour, minute):
+            return "", "时间可能跨天，请手动核对结束日期"
+        hour, minute = int(end[1]), int(end[2])
     years = (
         [int(match["year"])]
         if match["year"]
@@ -70,7 +82,10 @@ def _due(text: str, now: datetime) -> tuple[str, str]:
             dates.append(
                 datetime(
                     year,
-                    *(int(match[k]) for k in ("month", "day", "hour", "minute")),
+                    int(match["month"]),
+                    int(match["day"]),
+                    hour,
+                    minute,
                     tzinfo=ZONE,
                 )
             )
@@ -91,7 +106,7 @@ def _guess(block: str, source: str, course: str, now: datetime) -> dict:
         "",
         block,
     )
-    label = re.compile(rf"(?:{LABELS[source]}|标题|名称)\s*[:：]\s*")
+    label = re.compile(rf"(?:{LABELS[source]}|标题|(?<!课程)(?<!班课)名称)\s*[:：]\s*")
     found = COURSE.search(clean) or BOOK.search(clean)
     if found:
         course = label.split(found[1])[0].strip()
@@ -113,7 +128,13 @@ def _guess(block: str, source: str, course: str, now: datetime) -> dict:
             line,
         )[0]
         line = DEADLINE.split(line)[0]
-        line = DATE.split(line)[0]
+        # Keep exercise ranges such as "题 1-3" in the assignment title.
+        date = next(
+            (m for m in DATE.finditer(line) if m["hour"] or m["year"] or "月" in m[0]),
+            None,
+        )
+        if date:
+            line = line[: date.start()]
         line = RELATIVE.split(line)[0]
         title = line.strip(" ，,；;｜|-：:")
         if title:
