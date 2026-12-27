@@ -1,0 +1,53 @@
+body {
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+  color: #173937;
+  margin: 18px;
+  width: 320px;
+}
+h1 {
+  font-size: 21px;
+  margin: 0;
+}
+span {
+  font-weight: 500;
+  font-size: 15px;
+  color: #00634f;
+}
+p {
+  margin: 10px 0;
+  color: #526e69;
+}
+label {
+  display: block;
+  font-weight: 600;
+}
+input,
+textarea,
+button {
+  display: block;
+  width: 100%;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #c9d9d3;
+  border-radius: 8px;
+  margin: 4px 0 10px;
+  color: #173937;
+}
+textarea {
+  resize: vertical;
+}
+button {
+  background: #00634f;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:disabled {
+  background: #526e69;
+  cursor: default;
+}

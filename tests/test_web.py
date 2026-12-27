@@ -74,3 +74,21 @@ def test_extension_cannot_write_or_inject(client):
         == 403
     )
     assert not client.get("/api/tasks").json["tasks"]
+
+
+def test_chromium_popup_navigation_is_preview_only(client):
+    headers = {
+        "Origin": "null",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-User": "?1",
+    }
+    data = dict(source="云班课", text="活动：练习")
+    assert client.post("/capture", data=data, headers=headers).status_code == 200
+    assert (
+        client.post("/api/tasks", json={"items": [ROW]}, headers=headers).status_code
+        == 403
+    )
+    headers.pop("Sec-Fetch-User")
+    assert client.post("/capture", data=data, headers=headers).status_code == 403
+    assert not client.get("/api/tasks").json["tasks"]

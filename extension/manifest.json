@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "课期 · 作业采集",
+  "description": "从当前学习通、雨课堂或云班课页面读取可见作业，核对后交给本机课期看板。",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "采集当前页的作业",
+    "default_popup": "popup.html"
+  }
+}

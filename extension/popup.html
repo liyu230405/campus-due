@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>课期 · 采集作业</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>课期 <span id="platform"></span></h1>
+    <p id="status" role="status">正在读取当前页的作业…</p>
+    <form
+      action="http://127.0.0.1:8765/capture"
+      method="post"
+      target="_blank"
+      rel="noopener"
+    >
+      <input type="hidden" name="source" />
+      <label
+        >课程<input
+          name="course"
+          maxlength="60"
+          placeholder="本页所属课程，可在看板补充"
+      /></label>
+      <label
+        >待核对文字<textarea
+          name="text"
+          maxlength="30000"
+          rows="9"
+          required
+          placeholder="也可以从作业页选中文字再点扩展"
+        ></textarea>
+      </label>
+      <p>
+        请先启动本机课期。仅发送上面的平台、课程和文字到本机，请去掉个人信息。
+      </p>
+      <button disabled>送到本机预览</button>
+    </form>
+    <script src="collect.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -25,7 +25,18 @@ def create_app(database: Path, port: int = 8765) -> Flask:
             origin = request.headers.get("Origin", "")
             if request.endpoint == "capture":
                 # Extension forms only seed the review dialog, never the database.
-                if not re.fullmatch(r"chrome-extension://[a-p]{32}", origin):
+                # Chromium uses an opaque origin on popup form navigation.
+                # Never treat this as authentication: only prefill escaped text.
+                navigation = (
+                    origin == "null"
+                    and request.headers.get("Sec-Fetch-Mode") == "navigate"
+                    and request.headers.get("Sec-Fetch-Dest") == "document"
+                    and request.headers.get("Sec-Fetch-User") == "?1"
+                    and request.mimetype == "application/x-www-form-urlencoded"
+                )
+                if not navigation and not re.fullmatch(
+                    r"chrome-extension://[a-p]{32}", origin
+                ):
                     abort(403)
             elif origin != "http://" + host or not request.is_json:
                 abort(403)
