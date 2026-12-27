@@ -1,0 +1,563 @@
+:root {
+  --ink: #173937;
+  --green: #00634f;
+  --muted: #526e69;
+  --line: #d8e5e0;
+  --paper: #fff;
+  --mint: #e1f3ed;
+  --red: #ad382e;
+  color: var(--ink);
+  background: #f7faf8;
+  font:
+    16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+.wrap {
+  width: min(1100px, 92%);
+  margin: auto;
+}
+header {
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.top,
+.brand,
+.actions,
+.bar,
+.dialoghead,
+.listhead,
+h2,
+.links a,
+.task,
+.pick,
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.top,
+.dialoghead,
+.listhead,
+.links a,
+.bar {
+  justify-content: space-between;
+}
+.top {
+  min-height: 78px;
+}
+.brand {
+  font-size: 24px;
+  letter-spacing: 1px;
+  font-weight: 800;
+}
+.brand span {
+  font-size: 17px;
+  letter-spacing: -0.6px;
+  color: var(--green);
+}
+button,
+select,
+input,
+textarea,
+a {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input,
+textarea {
+  background: white;
+  border: 1px solid #c9d9d3;
+  border-radius: 9px;
+  padding: 10px 14px;
+  font-size: 15px;
+  min-width: 0;
+}
+button,
+select,
+a,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+button {
+  font-weight: 550;
+  line-height: 1.4;
+}
+button:hover,
+.links a:hover,
+#calendar:hover {
+  color: var(--green);
+  background: #edf7f2;
+}
+button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #e18c42;
+  outline-offset: 3px;
+}
+.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.primary:hover {
+  background: #004838;
+  color: white;
+}
+.week {
+  margin: 30px 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  background: white;
+}
+.banner {
+  background: var(--mint) url("campus.svg") no-repeat right bottom;
+  background-size: auto 100%;
+  padding: 30px 3.8%;
+  min-height: 182px;
+}
+#today {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 15px;
+}
+h1 {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.32;
+  margin: 9px 0;
+  letter-spacing: -0.8px;
+}
+#next {
+  color: #375d55;
+  max-width: 50%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px;
+}
+#days button {
+  border: 0;
+  padding: 10px 0;
+  border-radius: 12px;
+}
+#days b {
+  font-size: 22px;
+  font-weight: 600;
+  margin-left: 9px;
+}
+#days span {
+  font-size: 14px;
+  color: var(--muted);
+}
+#days small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-weight: 400;
+}
+#days .busy {
+  color: var(--green);
+  font-weight: 650;
+}
+#days button:first-child {
+  background: #eef8f3;
+  color: var(--green);
+}
+#days button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+#days button[aria-pressed="true"] * {
+  color: white;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 286px;
+  align-items: start;
+  gap: 36px;
+}
+aside {
+  display: grid;
+  gap: 18px;
+}
+aside section {
+  padding: 21px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+}
+aside p,
+dialog p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 10px 0;
+  line-height: 1.65;
+}
+aside p:last-child {
+  margin-bottom: 0;
+}
+h2 {
+  font-size: 18px;
+}
+#notify,
+#calendar {
+  display: block;
+  width: 100%;
+  text-align: center;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+}
+#notify {
+  margin-top: 15px;
+}
+#calendar {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 2px;
+  text-decoration: none;
+}
+.links a {
+  text-decoration: none;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+.links h2 {
+  margin-bottom: 6px;
+}
+.listhead {
+  border-bottom: 1px solid var(--line);
+}
+#tabs {
+  display: flex;
+  gap: 28px;
+}
+#tabs button {
+  padding: 13px 0 15px;
+  font-size: 18px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+#tabs [aria-pressed="true"] {
+  color: var(--green);
+  border-color: var(--green);
+}
+#source {
+  padding: 6px 10px;
+  font-size: 14px;
+}
+#clear {
+  margin-top: 14px;
+  color: var(--green);
+  font-size: 14px;
+}
+.task {
+  border-bottom: 1px solid var(--line);
+  padding: 20px 4px;
+  gap: 16px;
+}
+input[type="checkbox"] {
+  margin: 0;
+  width: 21px;
+  height: 21px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+.details {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.details strong {
+  font-size: 17px;
+}
+.meta {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 6px;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.meta span {
+  background: #e3f1ec;
+  color: #215e53;
+  font-size: 13px;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.meta [data-source="雨课堂"] {
+  background: #e5effb;
+  color: #305292;
+}
+.meta [data-source="云班课"] {
+  background: #ede8fa;
+  color: #65439b;
+}
+.meta [data-source="其他"] {
+  background: #e7edec;
+  color: #52605d;
+}
+.deadline {
+  font-weight: 600;
+  text-align: right;
+  font-size: 15px;
+}
+.deadline small {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.urgent,
+.urgent small,
+[role="alert"],
+#remove {
+  color: var(--red);
+}
+.simple,
+.close,
+#remove {
+  border: none;
+  background: none;
+  color: var(--green);
+  padding: 6px;
+  font-size: 14px;
+}
+#remove {
+  color: var(--red);
+}
+.close {
+  font-size: 24px;
+  line-height: 1.1;
+}
+.empty {
+  text-align: center;
+  padding: 53px 12px;
+}
+.empty strong {
+  font-size: 20px;
+}
+.empty p {
+  margin: 8px 0 20px;
+  color: var(--muted);
+  font-size: 15px;
+}
+footer {
+  padding: 34px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+dialog {
+  color: var(--ink);
+  border: none;
+  border-radius: 18px;
+  width: min(550px, 94%);
+  padding: 24px;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #092f2966;
+}
+dialog h2 {
+  font-size: 22px;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 550;
+  margin: 14px 0;
+  min-width: 0;
+}
+label input,
+label textarea,
+label select {
+  width: 100%;
+  font-weight: 400;
+}
+textarea {
+  resize: vertical;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 12px;
+}
+.pair label {
+  margin-bottom: 0;
+}
+.bar {
+  margin-top: 20px;
+}
+.bar .primary {
+  margin-left: auto;
+}
+.card {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.card details {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 14px;
+}
+.card summary {
+  cursor: pointer;
+}
+.card p {
+  color: #904715;
+}
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  background: var(--ink);
+  color: white;
+  padding: 12px 20px;
+  border-radius: 10px;
+}
+@media (max-width: 980px) {
+  .banner {
+    background-size: 48% auto;
+  }
+  .columns {
+    gap: 22px;
+    grid-template-columns: minmax(0, 1fr) 244px;
+  }
+}
+@media (max-width: 760px) {
+  .columns {
+    display: block;
+  }
+  aside {
+    margin-top: 22px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .top {
+    min-height: 68px;
+  }
+  .brand span {
+    display: none;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 6px;
+  }
+  .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .actions button {
+    font-size: 14px;
+    padding: 9px;
+  }
+  .week {
+    margin: 18px 0;
+    border-radius: 16px;
+  }
+  .banner {
+    padding: 21px 18px;
+    min-height: 155px;
+    background-size: 43% auto;
+  }
+  #next {
+    max-width: 60%;
+    font-size: 14px;
+  }
+  #days {
+    padding: 6px;
+    gap: 2px;
+  }
+  #days b {
+    display: block;
+    margin: 1px 0;
+    font-size: 19px;
+  }
+  #days span,
+  #days small {
+    font-size: 12px;
+  }
+  #days button {
+    padding: 7px 0;
+  }
+  .task {
+    gap: 10px;
+  }
+}
+@media (max-width: 510px) {
+  .task {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    row-gap: 5px;
+    padding: 15px 0;
+  }
+  .deadline {
+    grid-area: 2/2/3/4;
+    text-align: left;
+    font-size: 14px;
+  }
+  .deadline small {
+    display: inline;
+    margin-left: 9px;
+  }
+  aside {
+    grid-template-columns: 1fr;
+  }
+  .banner {
+    background-size: 41% auto;
+    min-height: 144px;
+  }
+  h1 {
+    font-size: 25px;
+    margin: 7px 0;
+  }
+  dialog {
+    padding: 17px;
+  }
+  .pair {
+    grid-template-columns: 1fr 1.35fr;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    padding: 9px;
+  }
+}

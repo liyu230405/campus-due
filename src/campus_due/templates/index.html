@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>课期 · 我的作业</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/mark.svg">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><img src="/static/mark.svg" width="36" height="36" alt="">课期<span>CampusDue</span></div>
+  <div class="actions"><button id="paste">导入通知</button><button id="add" class="primary">＋ 添加作业</button></div>
+</div></header>
+<main class="wrap">
+  <section class="week" aria-label="未来七天">
+    <div class="banner">
+      <p id="today"></p>
+      <h1 id="headline">我的作业</h1>
+      <p id="next">正在读取本机清单…</p>
+    </div>
+    <div id="days" aria-label="按日期筛选"></div>
+  </section>
+  <div class="columns">
+    <section class="list">
+      <div class="listhead">
+        <div id="tabs"><button data-mode="open" aria-pressed="true">待交</button><button data-mode="done">已交</button></div>
+        <select id="source" aria-label="按平台筛选"><option value="">全部平台</option>{% for name in sources %}<option>{{ name }}</option>{% endfor %}</select>
+      </div>
+      <button hidden id="clear"></button>
+      <div id="rows"></div>
+    </section>
+    <aside>
+      <section class="alertbox">
+        <h2><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0l2 7H3zM9 20q3 3 6 0M12 1v2"/></svg>截止提醒</h2>
+        <p>提前 24 小时和 2 小时提醒。临近截止才添加时，自动缩短提前量。</p>
+        <button id="notify">开启页面通知</button>
+        <p id="notice">仅在此页打开时生效。离开页面后，请使用日历提醒。</p>
+        <a id="calendar" href="/calendar.ics" download>下载提醒日历 .ics ↓</a>
+        <p>下载后导入独立日历。改期或标记已交后，请替换旧日历，并确认客户端保留提醒。</p>
+      </section>
+      <section class="links">
+        <h2>去平台交作业</h2>
+        <a href="https://i.chaoxing.com/" target="_blank" rel="noreferrer">学习通 <span>↗</span></a>
+        <a href="https://www.yuketang.cn/web" target="_blank" rel="noreferrer">雨课堂 <span>↗</span></a>
+        <a href="https://www.mosoteach.cn/web/" target="_blank" rel="noreferrer">云班课 <span>↗</span></a>
+        <p>勾选仅更新本机记录。提交结果以课程平台为准。</p>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer class="wrap">北京时间 · 数据仅保存在本机 · 网页扩展需手动采集</footer>
+<dialog id="entry">
+  <form id="editor">
+    <div class="dialoghead"><h2 id="editTitle">添加作业</h2><button type="button" class="close" aria-label="关闭">×</button></div>
+    <div id="fields"></div>
+    <p>没有截止时间可留空，之后再补充。相同平台、课程和标题视为同一份作业。</p>
+    <p role="alert"></p>
+    <div class="bar"><button type="button" id="remove">删除作业</button><button class="primary" id="save">保存</button></div>
+  </form>
+</dialog>
+<dialog id="import">
+  <div class="dialoghead"><h2>导入通知</h2><button class="close" aria-label="关闭">×</button></div>
+  <form id="parser">
+    <p>每份通知之间留一个空行。可粘贴手机消息，或用课期扩展从作业页带入文字。请勿粘贴密码、验证码或私人链接。</p>
+    <div class="pair">
+      <label>默认平台<select id="defaultSource">{% for name in sources %}<option {% if name==source %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <label>默认课程<input id="defaultCourse" maxlength="60" value="{{ course }}" placeholder="未识别时使用"></label>
+    </div>
+    <label>作业通知<textarea rows="7" maxlength="30000" required id="text" placeholder="【学习通】《高等数学》作业：第六章习题&#10;截止时间：明天 21:00">{{ text }}</textarea></label>
+    <div class="bar"><button type="button" class="simple" id="sample">使用示例</button><button class="primary">识别并预览</button></div>
+  </form>
+  <form id="review" hidden>
+    <p>请核对课程、作业名和北京时间。重名作业将保留已交状态，并用非空的新日期更新截止时间。</p>
+    <div id="cards"></div>
+    <div class="bar"><button type="button" id="back">返回修改</button><button class="primary">确认导入</button></div>
+  </form>
+  <p role="alert"></p>
+</dialog>
+<template id="inputs">
+  <div class="pair">
+    <label>平台<select name="source">{% for name in sources %}<option>{{ name }}</option>{% endfor %}</select></label>
+    <label>课程<input name="course" required maxlength="60" placeholder="如 数据结构"></label>
+  </div>
+  <label>作业名<input name="title" required maxlength="120" placeholder="如 第三次实验报告"></label>
+  <label>截止时间（北京时间）<input name="due" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59"></label>
+</template>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
