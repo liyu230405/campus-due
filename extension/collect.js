@@ -39,6 +39,30 @@ function collectNotices() {
         .replace(/https?:\/\/\S+/gi, "[链接已省略]"),
     };
   }
+  if (source === "云班课") {
+    const cards = [
+      ...document.querySelectorAll(".v-list-item__content"),
+    ].filter((el) => el.getClientRects().length && /进行中/.test(el.innerText));
+    if (cards.length) {
+      const lines = document.body.innerText.split("\n").map((v) => v.trim());
+      const i = lines.findIndex((line) =>
+        /^(?:\d{4}-\d{4}-\d\s*)?学期$/.test(line),
+      );
+      const course =
+        i > 0 && lines[i - 1].endsWith("，") ? lines[i - 1].slice(0, -1) : "";
+      const entries = cards
+        .map((el) => clean(el.innerText))
+        .filter(
+          (s) => /作业|小组任务/.test(s) && !/签到|已参与|已提交/.test(s),
+        );
+      return {
+        source,
+        course,
+        selected: false,
+        text: [...new Set(entries)].join("\n\n"),
+      };
+    }
+  }
   const matches = [];
   const deadline = /截止|截至|结束时间|答题时间|提交时间|剩余时间/;
   const date = /\d{1,2}[-./月]\d{1,2}日?.{0,12}\d{1,2}[:：]\d{2}/;
@@ -53,6 +77,11 @@ function collectNotices() {
     )
       continue;
     const text = clean(el.innerText || "");
+    if (
+      /未签到|签到记录|已签到/.test(text) ||
+      el.closest(".unfinished-study__item")?.innerText.includes("未签到")
+    )
+      continue;
     if (
       text.length < 4 ||
       text.length > 800 ||

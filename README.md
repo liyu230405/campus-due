@@ -1,3 +1,18 @@
+> **本地版 0.2.0** 增加按课启用的普通签到和云班课倒计时核对。公开课程提交仍是 v0.1.0。请勿把本机作业数据库、导出的日历或个人通知上传至公开仓库。
+
+## 本机扩展
+
+Chrome 扩展“课期 · 作业与签到”使用 activeTab 和 scripting，仅在你点开扩展时访问当前标签页，无需填写登录凭证。浏览器仍由你自行登录。需要导入作业时先运行启动文件，在课程活动或作业列表中打开扩展，核对结果后送到本机预览。不会后台轮询，也不会代交作业。
+
+**上课时使用**　本人到场且老师允许后，在 HTTPS 单门课程页打开扩展，填写页面上显示的完整课程名，展开“本节课自动签到”，勾选到场确认并点击“开启本节签到”。窗口保持在前台，等待期间页面右下角会显示状态，随时可点停止。无需启动本地看板即可使用此功能。
+
+- 等待上限 30 分钟。只处理当前主页面可见、唯一、明确显示普通或正在进行的一键签到。切到后台暂停，离开页面、课程标签变更、超时或点击一次后停止。不刷新网页，不保存跨页面授权。
+- 定位、二维码、手势、口令、拍照和人脸等验证由本人操作。仅在 App 里出现、位于嵌入框架内、需要先点进任务、弹窗遮挡或布局与识别规则不符的签到可能无法处理。请到课堂平台核对结果，不能仅看扩展提示。
+- 作业导入中，云班课的“未指定”不视为截止时间。对仅显示剩余天数和小时的记录，课期按倒计时向前取整并预留约一小时供核对，标注“待核实”。它不是学校公布的截止时间。核实后点击编辑，取消待核实标记并填写实际截止时间。无剩余时间的记录先保留待定，已参与的记录默认跳过。
+- 登录信息留在 Chrome。实际清单仅存于本机。网页通知默认关闭，需要打开本地看板并点“开启页面通知”。离线日历需自行导入日历软件，提醒是静态快照。
+
+---
+
 # 课期 · CampusDue
 
 [![CI](https://github.com/liyu230405/campus-due/actions/workflows/ci.yml/badge.svg)](https://github.com/liyu230405/campus-due/actions/workflows/ci.yml) · [下载发布包](https://github.com/liyu230405/campus-due/releases) · [移动端布局](docs/mobile.png)
@@ -51,7 +66,7 @@ uv run campus-due
 | 云班课 | mosoteach.cn 及子域 | 班课、活动名称、小组任务、结束时间 |
 | 其他 | 手动添加或粘贴 | 课程名、任务标题和时间 |
 
-网页适配属于启发式识别。测试使用三类合成页面，尚未在真实学生账号上逐个平台验收。站点换版、跨域 iframe、分页、仅在 App 内显示的任务或尚未加载的内容可能漏掉。此时可把手机通知或网页文字粘贴到看板，或手动添加。扩展不会修改平台的任何提交状态。
+网页适配属于启发式识别。测试使用三类合成页面，已核对部分真实课程列表，尚未在真实课堂验证自动签到。站点换版、跨域 iframe、分页、仅在 App 内显示的任务或尚未加载的内容可能漏掉。此时可把手机通知或网页文字粘贴到看板，或手动添加。扩展不会修改平台的任何提交状态。
 
 ## 提醒与改期
 
@@ -85,8 +100,8 @@ uv run --locked --group browser pytest -q browser_tests/check.py
 在项目根目录执行 `uv build` 之后，或者将发布的 Wheel 放到 dist 目录，运行以下命令。无需激活项目的开发环境。
 
 ```bash
-uv tool run --from ./dist/campus_due-0.1.0-py3-none-any.whl campus-due --help
-uv tool run --from ./dist/campus_due-0.1.0-py3-none-any.whl campus-due
+uv tool run --from ./dist/campus_due-0.2.0-py3-none-any.whl campus-due --help
+uv tool run --from ./dist/campus_due-0.2.0-py3-none-any.whl campus-due
 ```
 
 核心代码位于 [src/campus_due](src/campus_due/)。parse 只提出候选字段，tasks 校验并事务写入 SQLite，calendar 生成 iCalendar 文件，web 提供 Flask 接口，cli 用 Waitress 启动服务。网页使用原生 JavaScript，无需前端构建工具。Python 包自带网页和图形，浏览器扩展单独安装。

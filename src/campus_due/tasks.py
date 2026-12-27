@@ -58,6 +58,12 @@ class Planner:
                     UNIQUE(source, course, title)
                 )""")
 
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(tasks)")}
+            if "review" not in columns:
+                db.execute(
+                    "ALTER TABLE tasks ADD COLUMN review INTEGER NOT NULL DEFAULT 0"
+                )
+
     def connect(self):
         db = sqlite3.connect(self.path)
         db.row_factory = sqlite3.Row
@@ -82,6 +88,7 @@ class Planner:
             db.execute("BEGIN IMMEDIATE")
             for item in items:
                 source, course, title, due = validate(item)
+                review = bool(item.get("review"))
                 key = source, course, title
                 if key in seen:
                     raise Conflict(f"列表中「{title}」重复，请核对或区分标题")
@@ -91,14 +98,18 @@ class Planner:
                 ).fetchone()
                 if old is None:
                     db.execute(
-                        "INSERT INTO tasks(id,source,course,title,due) VALUES(?,?,?,?,?)",
-                        (uuid4().hex, *key, due),
+                        "INSERT INTO tasks(id,source,course,title,due,review) VALUES(?,?,?,?,?,?)",
+                        (uuid4().hex, *key, due, review),
                     )
                     counts["created"] += 1
-                elif due and due != old["due"]:
+                elif (
+                    due
+                    and (not review or not old["due"] or old["review"])
+                    and (due != old["due"] or review != bool(old["review"]))
+                ):
                     db.execute(
-                        "UPDATE tasks SET due=?, revision=revision+1 WHERE id=?",
-                        (due, old["id"]),
+                        "UPDATE tasks SET due=?, review=?, revision=revision+1 WHERE id=?",
+                        (due, review, old["id"]),
                     )
                     counts["changed"] += 1
                 else:
@@ -120,9 +131,15 @@ class Planner:
                     raise ValueError("请选择提交状态")
                 try:
                     result = db.execute(
-                        """UPDATE tasks SET source=?,course=?,title=?,due=?,done=?,
+                        """UPDATE tasks SET source=?,course=?,title=?,due=?,done=?,review=?,
                            revision=revision+1 WHERE id=? AND revision=?""",
-                        (*values, item["done"], uid, revision),
+                        (
+                            *values,
+                            item["done"],
+                            bool(item.get("review")),
+                            uid,
+                            revision,
+                        ),
                     )
                 except sqlite3.IntegrityError as exc:
                     raise Conflict("该课程已有同名作业，请区分标题") from exc

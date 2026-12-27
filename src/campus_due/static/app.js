@@ -56,6 +56,7 @@ async function refresh() {
 function remaining(t) {
   if (t.done) return "已交";
   if (!t.due) return "待定";
+  if (t.review) return "建议核对时间";
   const diff = timestamp(t) - now;
   if (diff <= 0) return "已过期";
   if (diff < HOUR) return "剩 " + Math.ceil(diff / 60000) + " 分钟";
@@ -72,19 +73,20 @@ function renderWeek(open) {
     Number(date.slice(8)) +
     " 日 · 北京时间";
   const near = open.filter(
-    (t) => t.due && timestamp(t) > now && timestamp(t) - now <= DAY,
+    (t) =>
+      t.due && timestamp(t) > now && timestamp(t) - now <= DAY && !t.review,
   );
-  const late = open.filter((t) => t.due && timestamp(t) <= now);
+  const late = open.filter((t) => !t.review && t.due && timestamp(t) <= now);
   const next = open.find((t) => t.due && timestamp(t) > now);
   $("headline").textContent = near.length
     ? "24 小时内有 " + near.length + " 份要交"
     : open.length
-      ? "还有 " + open.length + " 份待交"
+      ? "还有 " + open.length + " 份待处理"
       : tasks.length
         ? "作业都交齐了"
         : "我的作业周历";
   const hint = next
-    ? "下次截止 " +
+    ? (next.review ? "建议核对 " : "下次截止 ") +
       shortDate(next.due) +
       " " +
       next.due.slice(11) +
@@ -146,6 +148,7 @@ function taskRow(t) {
   const platform = node("span", t.source);
   platform.dataset.source = t.source;
   meta.append(platform, document.createTextNode(t.course));
+  if (t.review && !t.done) meta.append(node("span", "待核实", "reviewNote"));
   details.append(node("strong", t.title), meta);
   const urgent = !t.done && t.due && timestamp(t) - now <= DAY;
   const due = node(
@@ -172,7 +175,7 @@ function render() {
   for (const btn of $("tabs").children) {
     const pending = btn.dataset.mode === "open";
     btn.textContent = pending
-      ? "待交 " + open.length
+      ? "待处理 " + open.length
       : "已交 " + (tasks.length - open.length);
     btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
   }
@@ -183,7 +186,7 @@ function render() {
       (!selected || t.due?.startsWith(selected)),
   );
   $("clear").hidden = !selected;
-  $("clear").textContent = shortDate(selected) + " 截止 ×";
+  $("clear").textContent = shortDate(selected) + " ×";
   $("rows").replaceChildren(...visible.map(taskRow));
   if (!visible.length) {
     const empty = node("div", "", "empty");
@@ -229,12 +232,35 @@ function fields(container, item) {
   container.replaceChildren($("inputs").content.cloneNode(true));
   for (const input of container.querySelectorAll("[name]"))
     input.value = item[input.name] || "";
+  if (item.review) {
+    const label = node("label", "", "pick");
+    const check = node("input");
+    check.type = "checkbox";
+    check.name = "review";
+    check.checked = true;
+    label.append(
+      check,
+      document.createTextNode(
+        "待核实，时间仅供提前提醒。确认正式截止时间后取消勾选。",
+      ),
+    );
+    container.append(label);
+    container.querySelector("[name=due]").parentElement.firstChild.textContent =
+      "建议核对时间（北京时间）";
+    check.onchange = () => {
+      container.querySelector(
+        "[name=due]",
+      ).parentElement.firstChild.textContent = check.checked
+        ? "建议核对时间（北京时间）"
+        : "截止时间（北京时间）";
+    };
+  }
 }
 function read(scope) {
   return Object.fromEntries(
     Array.from(scope.querySelectorAll("[name]"), (el) => [
       el.name,
-      el.value.trim(),
+      el.type === "checkbox" ? el.checked : el.value.trim(),
     ]),
   );
 }
@@ -436,7 +462,7 @@ function reminders() {
           task.title +
           "\n" +
           task.due.replace("T", " ") +
-          " 截止",
+          (task.review ? " 建议核对，非截止时间" : " 截止"),
         tag: task.id,
       });
       localStorage.setItem(key, slot);

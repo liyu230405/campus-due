@@ -139,7 +139,29 @@ def _guess(block: str, source: str, course: str, now: datetime) -> dict:
         title = line.strip(" ，,；;｜|-：:")
         if title:
             break
-    due, warning = _due(clean, now)
+    # Activity cards show their creation timestamp, not necessarily a deadline.
+    review = source == "云班课" and "进行中" in clean and not DEADLINE.search(clean)
+    if review:
+        due = ""
+        warning = "未核实提交状态，页面未提供明确截止时间"
+        countdown = re.search(
+            r"剩余\s*(?:(\d{1,3})\s*天\s*)?(?:(\d{1,2})\s*小时\s*)?(?:(\d{1,2})\s*分钟)?",
+            clean,
+        )
+        if countdown and any(countdown.groups()):
+            days, hours, minutes = [int(part or 0) for part in countdown.groups()]
+            duration = timedelta(days=days, hours=hours, minutes=minutes)
+            # Round down to the hour so the suggested check is early.
+            if duration >= timedelta(hours=2):
+                check = (now + duration).replace(
+                    minute=0, second=0, microsecond=0
+                ) - timedelta(hours=1)
+            else:
+                check = now + duration / 2
+            due = check.strftime("%Y-%m-%dT%H:%M")
+            warning = "根据剩余时间提前安排核对，非官方截止时间"
+    else:
+        due, warning = _due(clean, now)
     return dict(
         source=source,
         course=course,
@@ -147,6 +169,7 @@ def _guess(block: str, source: str, course: str, now: datetime) -> dict:
         due=due,
         warning=warning,
         completed=bool(STATUS.search(clean)),
+        review=review,
         raw=block,
     )
 

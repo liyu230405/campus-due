@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "课期 · 作业采集",
-  "description": "从当前学习通、雨课堂或云班课页面读取可见作业，核对后交给本机课期看板。",
-  "version": "0.1.0",
+  "name": "课期 · 作业与签到",
+  "description": "从当前学习通、雨课堂或云班课页面读取可见作业，预览后导入本机。到场后可为本节课开启一次普通签到。",
+  "version": "0.2.0",
   "permissions": ["activeTab", "scripting"],
   "action": {
-    "default_title": "采集当前页的作业",
+    "default_title": "采集作业或开启本节签到",
     "default_popup": "popup.html"
   }
 }

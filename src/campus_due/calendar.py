@@ -25,20 +25,29 @@ def export(tasks: list[dict], now: datetime) -> bytes:
         event.add("dtstart", due)
         event.add("transp", "TRANSPARENT")
         label = f"{task['course']} · {task['title']}"
-        event.add("summary", f"作业截止｜{label}")
+        review = task.get("review")
+        prefix = "核对作业（非截止时间）" if review else "作业截止"
+        event.add("summary", f"{prefix}｜{label}")
         event.add("description", f"请在{task['source']}核对提交状态")
         for hours in (24, 2):
             lead = timedelta(hours=hours)
             if due - lead > now:
                 alarm = Alarm()
                 alarm.add("action", "DISPLAY")
-                alarm.add("description", f"{label} 还有 {hours} 小时截止")
+                alarm.add(
+                    "description",
+                    f"请核对 {label} 的截止与提交状态"
+                    if review
+                    else f"{label} 还有 {hours} 小时截止",
+                )
                 alarm.add("trigger", -lead)
                 event.add_component(alarm)
         if not event.subcomponents:
             alarm = Alarm()
             alarm.add("action", "DISPLAY")
-            alarm.add("description", f"{label} 即将截止")
+            alarm.add(
+                "description", f"请核对 {label}" if review else f"{label} 即将截止"
+            )
             # For last-minute imports, avoid scheduling an alarm in the past.
             alarm.add("trigger", -min(timedelta(minutes=10), (due - now) // 2))
             event.add_component(alarm)

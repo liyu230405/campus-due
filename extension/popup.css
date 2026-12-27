@@ -51,3 +51,29 @@ button:disabled {
   background: #526e69;
   cursor: default;
 }
+details {
+  border-top: 1px solid #c9d9d3;
+  padding: 12px 0 0;
+}
+summary {
+  color: #00634f;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#present {
+  width: 18px;
+  height: 18px;
+  accent-color: #00634f;
+  flex-shrink: 0;
+  margin: 0;
+}
+#stop:disabled {
+  display: none;
+}

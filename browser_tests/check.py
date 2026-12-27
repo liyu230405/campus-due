@@ -46,13 +46,13 @@ def context(tmp_path):
         server.server_close()
 
 
-def submit_popup(ctx, page):
+def submit_popup(ctx, page, arm=False):
     """Use the browser's tab action so activeTab is granted by Chromium."""
     cdp = ctx.browser.new_browser_cdp_session()
     eid = next(
         e["id"]
         for e in cdp.send("Extensions.getExtensions")["extensions"]
-        if e["name"] == "课期 · 作业采集"
+        if e["name"] == "课期 · 作业与签到"
     )
     tabs = cdp.send("Target.getTargets", {"filter": [{"type": "tab"}]})["targetInfos"]
     tid = next(t["targetId"] for t in tabs if t["url"] == page.url)
@@ -75,18 +75,36 @@ def submit_popup(ctx, page):
     # Extension action popups are separate CDP targets, not Playwright tabs.
     script = """(() => {
       const tick = setInterval(() => {
-        const button = document.querySelector("button:enabled");
+        const button = document.querySelector("form button:enabled");
         if (!button) return;
         clearInterval(tick);
         document.forms[0].elements.course.value = "合成课程";
         button.click();
       }, 50);
     })()"""
+    if arm:
+        script = """(() => {
+          const tick = setInterval(() => {
+            const roll = document.querySelector('#roll');
+            if (!roll || roll.hidden) return;
+            clearInterval(tick);
+            roll.open = true;
+            document.forms[0].elements.course.value = "合成课程";
+            document.querySelector('#present').click();
+            document.querySelector('#start').click();
+          },50);
+        })()"""
     msg = dict(
         id=1,
         method="Runtime.evaluate",
         params={"expression": script, "userGesture": True},
     )
+    if arm:
+        cdp.send(
+            "Target.sendMessageToTarget",
+            {"sessionId": session, "message": json.dumps(msg)},
+        )
+        return
     with ctx.expect_page() as opened:
         cdp.send(
             "Target.sendMessageToTarget",
@@ -188,3 +206,115 @@ def test_notification_windows_and_late_tasks(context):
     assert not page.evaluate("delivered")
     page.click("#notify")
     expect(page.locator("#notify")).to_have_text("开启页面通知")
+
+
+def test_local_extension_ordinary_sign(context):
+    page = context.pages[0]
+    page.route(
+        "**/*",
+        lambda route: route.fulfill(
+            content_type="text/html;charset=UTF-8",
+            body="""
+    <h1>合成课程</h1><section>普通签到进行中<button>立即签到</button></section>
+    <script>window.presses=0;document.querySelector('button').onclick=()=>window.presses++</script>""",
+        ),
+    )
+    page.goto("https://www.yuketang.cn/synthetic-test")
+    assert page.evaluate("presses") == 0
+    submit_popup(context, page, arm=True)
+    page.wait_for_function("presses===1", timeout=7000)
+    page.wait_for_timeout(1500)
+    assert page.evaluate("presses") == 1
+
+
+def test_local_extension_cloud_cards(context):
+    page = context.pages[0]
+    page.route(
+        "**/*",
+        lambda route: route.fulfill(
+            content_type="text/html;charset=UTF-8",
+            body="""
+    <h1>合成课程，</h1><p>学期</p>
+    <div class="v-list-item__content">进行中<br>第一周作业<br>2026-01-01 10:00:10<br>未指定<br>10 人参与<br>剩余 3 天 1 小时</div>
+    <div class="v-list-item__content">进行中<br>第二周作业<br>2026-02-01 10:00:10<br>未指定<br>已参与</div>""",
+        ),
+    )
+    page.goto("https://www.mosoteach.cn/synthetic-test")
+    dashboard = submit_popup(context, page)
+    dashboard.click("#parser .primary")
+    expect(dashboard.locator(".card")).to_have_count(1)
+    expect(dashboard.locator("[name=review]")).to_be_checked()
+    dashboard.click("#review .primary")
+    expect(dashboard.locator(".task")).to_contain_text("待核实")
+    expect(dashboard.locator(".task")).to_contain_text("建议核对时间")
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        "<section>普通签到 已结束<button>签到</button></section>",
+        "<section>位置签到进行中<button>立即签到</button></section>",
+        "<section>扫码签到进行中<button>立即签到</button></section>",
+        "<section>口令签到进行中<input><button>签到</button></section>",
+        "<section>普通签到进行中<button>签到</button><button>立即签到</button></section>",
+        "<section>普通签到进行中<button hidden>签到</button></section>",
+        "<section>普通签到进行中<button disabled>签到</button></section>",
+        "<section>普通签到进行中<button>签到</button></section>",
+    ],
+)
+def test_no_unintended_click(context, fixture):
+    page = context.pages[0]
+    page.route(
+        "**/*",
+        lambda r: r.fulfill(
+            content_type="text/html;charset=UTF-8", body="<h1>模拟课</h1>" + fixture
+        ),
+    )
+    page.goto("https://mooc1.chaoxing.com/synthetic-test")
+    page.add_script_tag(path=str(ROOT / "extension" / "attendance.js"))
+    page.evaluate("""()=>{
+        window.presses=0;document.addEventListener('click',()=>window.presses++);
+        attendance('start','模拟课');
+    }""")
+    if fixture == "<section>普通签到进行中<button>签到</button></section>":
+        page.evaluate("history.pushState({},'', '/other-course')")
+    page.wait_for_timeout(1350)
+    assert page.evaluate("presses") == 0
+
+
+def test_scope_stop_expiry_and_foreground(context):
+    page = context.pages[0]
+    page.route(
+        "**/*",
+        lambda r: r.fulfill(
+            content_type="text/html;charset=UTF-8",
+            body="<h1>物理学</h1><section>普通签到进行中<button>立即签到</button></section>",
+        ),
+    )
+    page.goto("https://www.mosoteach.cn/synthetic-test")
+    page.add_script_tag(path=str(ROOT / "extension" / "attendance.js"))
+    result = page.evaluate("""()=>{
+      let count=0;
+      document.querySelector('button').onclick=()=>count++;
+      const wrong=attendance('start','化学');
+      let scan;
+      window.setInterval=f=>{scan=f;return 1;};
+      let clock=Date.now();Date.now=()=>clock;
+      document.hasFocus=()=>false;
+      attendance('start','物理学');
+      scan();
+      const paused=attendance('status');
+      document.hasFocus=()=>true;
+      clock+=31*60*1000;
+      scan();
+      const expired=attendance('status');
+      attendance('start','物理学');
+      document.querySelector('h1').innerText='化学';
+      scan();
+      const changed=attendance('status');
+      return {count,wrong,paused,expired,changed};
+    }""")
+    assert result["count"] == 0
+    assert "完整课程名" in result["wrong"]
+    assert "暂停" in result["paused"]
+    assert "已停止" in result["expired"] and "已停止" in result["changed"]

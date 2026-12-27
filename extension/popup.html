@@ -25,7 +25,7 @@
         >待核对文字<textarea
           name="text"
           maxlength="30000"
-          rows="9"
+          rows="5"
           required
           placeholder="也可以从作业页选中文字再点扩展"
         ></textarea>
@@ -35,6 +35,23 @@
       </p>
       <button disabled>送到本机预览</button>
     </form>
+    <details id="roll" hidden>
+      <summary>本节课自动签到</summary>
+      <p>
+        在上方填写当前课程名。仅当前前台页面生效，30
+        分钟内最多点击一次普通签到。请自行核对平台结果。
+      </p>
+      <label class="consent"
+        ><input
+          type="checkbox"
+          id="present"
+        />我已到场，确认本节课允许普通自动签到</label
+      >
+      <button type="button" id="start" disabled>开启本节签到</button>
+      <button type="button" id="stop" disabled>停止等待</button>
+      <p id="state" role="status"></p>
+    </details>
+    <script src="attendance.js"></script>
     <script src="collect.js"></script>
     <script src="popup.js"></script>
   </body>
